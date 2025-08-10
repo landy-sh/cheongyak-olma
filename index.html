@@ -1,0 +1,1567 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>청약얼마 - 단지명만 입력하면 청약 정보와 자금 계획을 한눈에!</title>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* 검색 관련 스타일 */
+        .complex-search {
+            max-width: 600px;
+            margin: 0 auto 40px;
+            position: relative;
+        }
+
+        .search-input-container {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 20px 20px 20px 55px;
+            border: 3px solid #ecf0f1;
+            border-radius: 15px;
+            font-size: 18px;
+            font-weight: 500;
+            background: white;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: #3498db;
+            box-shadow: 0 15px 40px rgba(52, 152, 219, 0.2);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 20px;
+            color: #7f8c8d;
+            z-index: 2;
+            width: 20px;
+            height: 20px;
+        }
+
+        .suggestions-container {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+            z-index: 1000;
+            margin-top: 10px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .suggestion-item {
+            padding: 15px 20px;
+            cursor: pointer;
+            border-bottom: 1px solid #ecf0f1;
+            transition: background-color 0.2s;
+        }
+
+        .suggestion-item:hover,
+        .suggestion-item.selected {
+            background-color: #f8f9fa;
+        }
+
+        .suggestion-item:last-child {
+            border-bottom: none;
+        }
+
+        .suggestion-name {
+            font-size: 16px;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+
+        .suggestion-details {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            color: #7f8c8d;
+        }
+
+        .separator {
+            color: #bdc3c7;
+        }
+
+        .price {
+            color: #e74c3c;
+            font-weight: 600;
+        }
+
+        /* 시그니처 카드 스타일 */
+        .signature-card {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+            width: 600px;
+            margin: 0 auto;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .signature-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            background: linear-gradient(90deg, #e74c3c, #3498db, #e74c3c);
+        }
+
+        .card-header {
+            text-align: center;
+            margin-bottom: 25px;
+            border-bottom: 2px solid #ecf0f1;
+            padding-bottom: 20px;
+        }
+
+        .complex-name {
+            font-size: 24px;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+
+        .date-info {
+            font-size: 14px;
+            color: #7f8c8d;
+        }
+
+        .payment-blocks {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .payment-block {
+            display: flex;
+            align-items: center;
+            padding: 20px;
+            border-radius: 15px;
+            color: white;
+            font-weight: 600;
+        }
+
+        .payment-block.contract {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+        }
+
+        .payment-block.interim {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+        }
+
+        .payment-block.final {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+        }
+
+        .payment-info {
+            flex: 1;
+        }
+
+        .payment-type {
+            font-size: 16px;
+            margin-bottom: 5px;
+        }
+
+        .payment-amount {
+            font-size: 24px;
+            font-weight: 900;
+        }
+
+        .payment-date {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-top: 5px;
+        }
+
+        .timeline {
+            margin: 25px 0;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 15px;
+        }
+
+        .timeline-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #2c3e50;
+            text-align: center;
+        }
+
+        .timeline-track {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: relative;
+            margin: 20px 0;
+        }
+
+        .timeline-track::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: #bdc3c7;
+            z-index: 1;
+        }
+
+        .timeline-node {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            font-size: 12px;
+            z-index: 2;
+            position: relative;
+        }
+
+        .timeline-node.contract {
+            background: #e74c3c;
+        }
+
+        .timeline-node.interim {
+            background: #3498db;
+        }
+
+        .timeline-node.final {
+            background: #e74c3c;
+        }
+
+        .conditions-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .condition-card {
+            background: #ecf0f1;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .condition-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #34495e;
+            margin-bottom: 8px;
+        }
+
+        .condition-value {
+            font-size: 16px;
+            font-weight: 700;
+            color: #2c3e50;
+        }
+
+        .total-amount {
+            text-align: center;
+            padding: 20px;
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            color: white;
+            border-radius: 15px;
+            margin-bottom: 20px;
+        }
+
+        .total-label {
+            font-size: 16px;
+            font-weight: 500;
+            margin-bottom: 8px;
+        }
+
+        .total-value {
+            font-size: 32px;
+            font-weight: 900;
+        }
+
+        .watermark {
+            position: absolute;
+            bottom: 15px;
+            right: 20px;
+            font-size: 12px;
+            color: #bdc3c7;
+            font-weight: 500;
+        }
+
+        /* 버튼 스타일 */
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            max-width: 600px;
+            margin: 20px auto 0;
+            padding: 0 20px;
+        }
+
+        .download-btn {
+            flex: 1;
+            padding: 15px;
+            background: linear-gradient(135deg, #27ae60, #2ecc71);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: transform 0.2s;
+        }
+
+        .download-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .share-btn {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+        }
+
+        .main-cta-button {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            padding: 15px 25px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 10px 30px rgba(231, 76, 60, 0.3);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+
+        .main-cta-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(231, 76, 60, 0.4);
+        }
+
+        /* 팝업 스타일 */
+        .popup-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            padding: 20px;
+        }
+
+        .popup-container {
+            background: white;
+            border-radius: 20px;
+            max-width: 700px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.3);
+        }
+
+        .popup-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 25px 30px;
+            border-bottom: 2px solid #ecf0f1;
+        }
+
+        .popup-header h2 {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 22px;
+            font-weight: 700;
+            color: #2c3e50;
+            margin: 0;
+        }
+
+        .close-button {
+            background: none;
+            border: none;
+            padding: 8px;
+            border-radius: 50%;
+            cursor: pointer;
+            color: #7f8c8d;
+            transition: all 0.2s;
+            font-size: 20px;
+        }
+
+        .close-button:hover {
+            background: #ecf0f1;
+            color: #2c3e50;
+        }
+
+        .popup-content {
+            padding: 30px;
+        }
+
+        .complex-info-mini {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+
+        .complex-info-mini h3 {
+            margin: 0 0 5px 0;
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .complex-info-mini p {
+            margin: 0;
+            opacity: 0.9;
+        }
+
+        .input-section {
+            margin-bottom: 30px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            color: #34495e;
+            margin-bottom: 8px;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #ecf0f1;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+
+        .ltv-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .ltv-slider {
+            flex: 1;
+            height: 6px;
+            border-radius: 3px;
+            background: #ecf0f1;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .ltv-value {
+            font-size: 18px;
+            font-weight: 700;
+            color: #3498db;
+            min-width: 50px;
+        }
+
+        .calculate-button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: transform 0.2s;
+        }
+
+        .calculate-button:hover {
+            transform: translateY(-2px);
+        }
+
+        .result-section {
+            border-top: 2px solid #ecf0f1;
+            padding-top: 25px;
+        }
+
+        .result-status {
+            text-align: center;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 25px;
+        }
+
+        .result-status.possible {
+            background: linear-gradient(135deg, #27ae60, #2ecc71);
+            color: white;
+        }
+
+        .result-status.impossible {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            color: white;
+        }
+
+        .status-success,
+        .status-fail {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status-success span,
+        .status-fail span {
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .shortfall-amount {
+            font-size: 16px;
+            font-weight: 500;
+            opacity: 0.9;
+        }
+
+        .timeline-results h4 {
+            font-size: 18px;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 20px;
+        }
+
+        .timeline-item {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .timeline-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .timeline-type {
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .timeline-date {
+            font-size: 14px;
+            color: #7f8c8d;
+        }
+
+        .amount-bar {
+            height: 8px;
+            background: #ecf0f1;
+            border-radius: 4px;
+            overflow: hidden;
+            display: flex;
+            margin-bottom: 8px;
+        }
+
+        .amount-available {
+            background: #27ae60;
+            transition: width 0.3s ease;
+        }
+
+        .amount-shortfall {
+            background: #e74c3c;
+            transition: width 0.3s ease;
+        }
+
+        .amount-details {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            font-size: 14px;
+        }
+
+        .loan-info {
+            color: #3498db;
+            font-weight: 600;
+        }
+
+        .shortfall {
+            color: #e74c3c;
+            font-weight: 600;
+        }
+
+        .summary-box {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 15px;
+            margin-top: 25px;
+        }
+
+        .summary-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #ecf0f1;
+            font-weight: 600;
+        }
+
+        .summary-item:last-child {
+            border-bottom: none;
+        }
+
+        .summary-item.shortage {
+            color: #e74c3c;
+            font-size: 18px;
+        }
+
+        @media (max-width: 768px) {
+            .signature-card {
+                width: 100%;
+                max-width: 500px;
+                padding: 20px;
+            }
+            
+            .complex-name {
+                font-size: 20px;
+            }
+            
+            .payment-amount {
+                font-size: 20px;
+            }
+            
+            .total-value {
+                font-size: 28px;
+            }
+
+            .search-input {
+                padding: 15px 15px 15px 50px;
+                font-size: 16px;
+            }
+
+            .popup-container {
+                margin: 20px;
+                max-height: 85vh;
+            }
+
+            .popup-content {
+                padding: 20px;
+            }
+
+            .main-cta-button {
+                bottom: 20px;
+                right: 20px;
+                padding: 12px 20px;
+                font-size: 14px;
+            }
+
+            .amount-details {
+                flex-direction: column;
+                gap: 5px;
+            }
+
+            .action-buttons {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useRef, useEffect } = React;
+
+        // 단지 데이터
+        const complexDatabase = [
+            {
+                id: 1,
+                name: "교산 푸르지오 더 퍼스트",
+                location: "경기 고양시",
+                types: [{
+                    type: "84A형",
+                    contractAmount: 3000,
+                    contractDate: "2024.03.15",
+                    interimPayments: [
+                        { amount: 9000, date: "2024.09.15", round: 1 },
+                        { amount: 9000, date: "2025.03.15", round: 2 }
+                    ],
+                    finalAmount: 12000,
+                    finalDate: "2026.12.30",
+                    transferRestriction: "없음",
+                    residencyObligation: "없음",
+                    reselectionRestriction: "3년",
+                    totalCashNeeded: 12000,
+                    totalPrice: 50000,
+                    supplyArea: 84.5
+                }]
+            },
+            {
+                id: 2,
+                name: "양주역 제일풍경채 위너스카이",
+                location: "경기 양주시",
+                types: [{
+                    type: "74A형",
+                    contractAmount: 2500,
+                    contractDate: "2024.04.20",
+                    interimPayments: [
+                        { amount: 8000, date: "2024.10.20", round: 1 },
+                        { amount: 8000, date: "2025.04.20", round: 2 },
+                        { amount: 8000, date: "2025.10.20", round: 3 }
+                    ],
+                    finalAmount: 15000,
+                    finalDate: "2027.06.30",
+                    transferRestriction: "2년",
+                    residencyObligation: "없음",
+                    reselectionRestriction: "5년",
+                    totalCashNeeded: 15000,
+                    totalPrice: 45000,
+                    supplyArea: 74.2
+                }]
+            },
+            {
+                id: 3,
+                name: "용인 푸르지오 원클러스터 3단지",
+                location: "경기 용인시",
+                types: [
+                    {
+                        type: "59A형",
+                        contractAmount: 2000,
+                        contractDate: "2024.05.10",
+                        interimPayments: [
+                            { amount: 6000, date: "2024.11.10", round: 1 },
+                            { amount: 6000, date: "2025.05.10", round: 2 }
+                        ],
+                        finalAmount: 10000,
+                        finalDate: "2026.08.30",
+                        transferRestriction: "없음",
+                        residencyObligation: "1년",
+                        reselectionRestriction: "3년",
+                        totalCashNeeded: 10000,
+                        totalPrice: 38000,
+                        supplyArea: 59.8
+                    },
+                    {
+                        type: "84B형",
+                        contractAmount: 3500,
+                        contractDate: "2024.05.10",
+                        interimPayments: [
+                            { amount: 10000, date: "2024.11.10", round: 1 },
+                            { amount: 10000, date: "2025.05.10", round: 2 }
+                        ],
+                        finalAmount: 18000,
+                        finalDate: "2026.08.30",
+                        transferRestriction: "없음",
+                        residencyObligation: "1년",
+                        reselectionRestriction: "3년",
+                        totalCashNeeded: 18000,
+                        totalPrice: 55000,
+                        supplyArea: 84.7
+                    }
+                ]
+            }
+        ];
+
+        // 검색 함수
+        const searchComplexes = (query) => {
+            if (!query || query.length < 1) return [];
+            
+            const results = [];
+            complexDatabase.forEach(complex => {
+                if (complex.name.toLowerCase().includes(query.toLowerCase()) || 
+                    complex.location.toLowerCase().includes(query.toLowerCase())) {
+                    complex.types.forEach(type => {
+                        results.push({
+                            ...complex,
+                            selectedType: type,
+                            displayName: `${complex.name} ${type.type}`,
+                            searchKey: `${complex.name} ${type.type} ${complex.location}`
+                        });
+                    });
+                }
+            });
+            
+            return results.slice(0, 10);
+        };
+
+        // SVG 아이콘 컴포넌트들
+        const SearchIcon = () => (
+            <svg className="search-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="m21 21-6-6m2-5a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z" />
+            </svg>
+        );
+
+        const MapPinIcon = () => (
+            <svg style={{width: '14px', height: '14px'}} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25s-7.5-4.108-7.5-11.25a7.5 7.5 0 1 1 15 0Z" />
+            </svg>
+        );
+
+        const CalculatorIcon = () => (
+            <svg style={{width: '20px', height: '20px'}} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <rect width="16" height="20" x="4" y="2" rx="2" ry="2"/>
+                <line x1="8" x2="16" y1="6" y2="6"/>
+                <line x1="8" x2="16" y1="10" y2="10"/>
+                <line x1="8" x2="16" y1="14" y2="14"/>
+                <line x1="8" x2="16" y1="18" y2="18"/>
+            </svg>
+        );
+
+        const DownloadIcon = () => (
+            <svg style={{width: '20px', height: '20px'}} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7,10 12,15 17,10" />
+                <line x1="12" x2="12" y1="15" y2="3" />
+            </svg>
+        );
+
+        const ShareIcon = () => (
+            <svg style={{width: '20px', height: '20px'}} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 1 1 0-2.684m0 2.684 6.632 3.316m-6.632-6L15.316 4.318a3 3 0 1 1 1.05 1.05L9.734 8.684M8.684 13.342l6.632 3.316a3 3 0 1 1-1.05 1.05L8.684 13.342Z" />
+            </svg>
+        );
+
+        const CheckCircleIcon = () => (
+            <svg style={{width: '24px', height: '24px'}} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+        );
+
+        const AlertCircleIcon = () => (
+            <svg style={{width: '24px', height: '24px'}} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="12" x2="12" y1="8" y2="12"/>
+                <line x1="12" x2="12.01" y1="16" y2="16"/>
+            </svg>
+        );
+
+        const TrendingUpIcon = () => (
+            <svg style={{width: '20px', height: '20px'}} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <polyline points="22,7 13.5,15.5 8.5,10.5 2,17"/>
+                <polyline points="16,7 22,7 22,13"/>
+            </svg>
+        );
+
+        const XIcon = () => (
+            <svg style={{width: '20px', height: '20px'}} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <line x1="18" x2="6" y1="6" y2="18"/>
+                <line x1="6" x2="18" y1="6" y2="18"/>
+            </svg>
+        );
+
+        // 검색 컴포넌트
+        const ComplexSearch = ({ onSelectComplex }) => {
+            const [query, setQuery] = useState('');
+            const [suggestions, setSuggestions] = useState([]);
+            const [showSuggestions, setShowSuggestions] = useState(false);
+            const [selectedIndex, setSelectedIndex] = useState(-1);
+            const inputRef = useRef(null);
+            const suggestionsRef = useRef(null);
+
+            useEffect(() => {
+                if (query.length > 0) {
+                    const results = searchComplexes(query);
+                    setSuggestions(results);
+                    setShowSuggestions(true);
+                    setSelectedIndex(-1);
+                } else {
+                    setSuggestions([]);
+                    setShowSuggestions(false);
+                }
+            }, [query]);
+
+            const handleSelectSuggestion = (complex) => {
+                setQuery(complex.displayName);
+                setShowSuggestions(false);
+                onSelectComplex(complex);
+            };
+
+            const handleKeyDown = (e) => {
+                if (!showSuggestions || suggestions.length === 0) return;
+
+                switch (e.key) {
+                    case 'ArrowDown':
+                        e.preventDefault();
+                        setSelectedIndex(prev => 
+                            prev < suggestions.length - 1 ? prev + 1 : 0
+                        );
+                        break;
+                    case 'ArrowUp':
+                        e.preventDefault();
+                        setSelectedIndex(prev => 
+                            prev > 0 ? prev - 1 : suggestions.length - 1
+                        );
+                        break;
+                    case 'Enter':
+                        e.preventDefault();
+                        if (selectedIndex >= 0 && selectedIndex < suggestions.length) {
+                            handleSelectSuggestion(suggestions[selectedIndex]);
+                        } else if (suggestions.length > 0) {
+                            handleSelectSuggestion(suggestions[0]);
+                        }
+                        break;
+                    case 'Escape':
+                        setShowSuggestions(false);
+                        setSelectedIndex(-1);
+                        break;
+                }
+            };
+
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                if (suggestions.length > 0) {
+                    handleSelectSuggestion(suggestions[0]);
+                }
+            };
+
+            useEffect(() => {
+                const handleClickOutside = (event) => {
+                    if (suggestionsRef.current && !suggestionsRef.current.contains(event.target)) {
+                        setShowSuggestions(false);
+                    }
+                };
+
+                document.addEventListener('mousedown', handleClickOutside);
+                return () => {
+                    document.removeEventListener('mousedown', handleClickOutside);
+                };
+            }, []);
+
+            return (
+                <div className="complex-search">
+                    <form onSubmit={handleSubmit}>
+                        <div className="search-input-container">
+                            <SearchIcon />
+                            <input
+                                ref={inputRef}
+                                type="text"
+                                value={query}
+                                onChange={(e) => setQuery(e.target.value)}
+                                onKeyDown={handleKeyDown}
+                                placeholder="단지명을 입력하세요 (예: 교산 푸르지오)"
+                                className="search-input"
+                                autoComplete="off"
+                            />
+                        </div>
+                    </form>
+
+                    {showSuggestions && suggestions.length > 0 && (
+                        <div ref={suggestionsRef} className="suggestions-container">
+                            {suggestions.map((complex, index) => (
+                                <div
+                                    key={`${complex.id}-${complex.selectedType.type}`}
+                                    className={`suggestion-item ${index === selectedIndex ? 'selected' : ''}`}
+                                    onClick={() => handleSelectSuggestion(complex)}
+                                >
+                                    <div className="suggestion-name">{complex.displayName}</div>
+                                    <div className="suggestion-details">
+                                        <MapPinIcon />
+                                        <span>{complex.location}</span>
+                                        <span className="separator">•</span>
+                                        <span>{complex.selectedType.supplyArea}㎡</span>
+                                        <span className="separator">•</span>
+                                        <span className="price">{(complex.selectedType.totalPrice / 10000).toFixed(1)}억</span>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        // 시그니처 카드 컴포넌트
+        const SignatureCard = ({ cardData }) => {
+            const formatAmount = (amount) => {
+                const billion = Math.floor(amount / 10000);
+                const remainder = amount % 10000;
+                
+                if (billion > 0 && remainder > 0) {
+                    return `${billion}억 ${remainder.toLocaleString()}만원`;
+                } else if (billion > 0) {
+                    return `${billion}억원`;
+                } else {
+                    return `${remainder.toLocaleString()}만원`;
+                }
+            };
+
+            const getCurrentDate = () => {
+                const today = new Date();
+                return `${today.getFullYear()}.${String(today.getMonth() + 1).padStart(2, '0')}.${String(today.getDate()).padStart(2, '0')}`;
+            };
+
+            const calculateTimelineNodes = () => {
+                const nodes = [
+                    { type: 'contract', label: '계약', date: cardData.contractDate }
+                ];
+                
+                cardData.interimPayments.forEach((payment, index) => {
+                    nodes.push({
+                        type: 'interim',
+                        label: `${index + 1}차`,
+                        date: payment.date
+                    });
+                });
+                
+                nodes.push({
+                    type: 'final',
+                    label: '잔금',
+                    date: cardData.finalDate
+                });
+                
+                return nodes;
+            };
+
+            const timelineNodes = calculateTimelineNodes();
+
+            return (
+                <div className="signature-card" id="signature-card">
+                    <div className="card-header">
+                        <div className="complex-name">
+                            {cardData.complexName} {cardData.apartmentType}
+                        </div>
+                        <div className="date-info">
+                            기준일: {getCurrentDate()}
+                        </div>
+                    </div>
+
+                    <div className="payment-blocks">
+                        <div className="payment-block contract">
+                            <div className="payment-info">
+                                <div className="payment-type">계약금</div>
+                                <div className="payment-amount">{formatAmount(cardData.contractAmount)}</div>
+                                <div className="payment-date">계약일: {cardData.contractDate}</div>
+                            </div>
+                        </div>
+
+                        {cardData.interimPayments.map((payment, index) => (
+                            <div key={index} className="payment-block interim">
+                                <div className="payment-info">
+                                    <div className="payment-type">중도금 {index + 1}차</div>
+                                    <div className="payment-amount">{formatAmount(payment.amount)}</div>
+                                    <div className="payment-date">{payment.date}</div>
+                                </div>
+                            </div>
+                        ))}
+
+                        <div className="payment-block final">
+                            <div className="payment-info">
+                                <div className="payment-type">잔금</div>
+                                <div className="payment-amount">{formatAmount(cardData.finalAmount)}</div>
+                                <div className="payment-date">입주: {cardData.finalDate}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="timeline">
+                        <div className="timeline-title">납부 일정</div>
+                        <div className="timeline-track">
+                            {timelineNodes.map((node, index) => (
+                                <div key={index} className={`timeline-node ${node.type}`}>
+                                    {node.label}
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+
+                    <div className="conditions-grid">
+                        <div className="condition-card">
+                            <div className="condition-title">전매제한</div>
+                            <div className="condition-value">{cardData.transferRestriction}</div>
+                        </div>
+                        <div className="condition-card">
+                            <div className="condition-title">실거주의무</div>
+                            <div className="condition-value">{cardData.residencyObligation}</div>
+                        </div>
+                        <div className="condition-card">
+                            <div className="condition-title">재당첨제한</div>
+                            <div className="condition-value">{cardData.reselectionRestriction}</div>
+                        </div>
+                    </div>
+
+                    <div className="total-amount">
+                        <div className="total-label">! 총 현금 필요 예상</div>
+                        <div className="total-value">{formatAmount(cardData.totalCashNeeded)}</div>
+                    </div>
+
+                    <div className="watermark">청약얼마</div>
+                </div>
+            );
+        };
+
+        // 자금계산 팝업 컴포넌트
+        const FundingCalculatorPopup = ({ isOpen, onClose, complexData }) => {
+            const [currentCapital, setCurrentCapital] = useState('');
+            const [monthlySavings, setMonthlySavings] = useState('');
+            const [ltvRate, setLtvRate] = useState(60);
+            const [result, setResult] = useState(null);
+
+            if (!isOpen || !complexData) return null;
+
+            const formatAmount = (amount) => {
+                const billion = Math.floor(amount / 10000);
+                const remainder = amount % 10000;
+                
+                if (billion > 0 && remainder > 0) {
+                    return `${billion}억 ${remainder.toLocaleString()}만원`;
+                } else if (billion > 0) {
+                    return `${billion}억원`;
+                } else {
+                    return `${remainder.toLocaleString()}만원`;
+                }
+            };
+
+            const calculateFunding = () => {
+                const capital = parseInt(currentCapital) || 0;
+                const monthly = parseInt(monthlySavings) || 0;
+                const selectedType = complexData.selectedType;
+                
+                const contractDate = new Date(selectedType.contractDate.replace(/\./g, '-'));
+                const finalDate = new Date(selectedType.finalDate.replace(/\./g, '-'));
+                
+                const today = new Date();
+                const monthsToContract = Math.max(0, Math.floor((contractDate - today) / (1000 * 60 * 60 * 24 * 30)));
+                const savingsToContract = monthly * monthsToContract;
+                
+                let timeline = [];
+                let currentSavings = capital + savingsToContract;
+                
+                const contractShortfall = Math.max(0, selectedType.contractAmount - currentSavings);
+                timeline.push({
+                    type: '계약금',
+                    date: selectedType.contractDate,
+                    required: selectedType.contractAmount,
+                    available: Math.min(currentSavings, selectedType.contractAmount),
+                    shortfall: contractShortfall
+                });
+                
+                if (contractShortfall === 0) {
+                    currentSavings -= selectedType.contractAmount;
+                }
+                
+                selectedType.interimPayments.forEach((payment, index) => {
+                    const paymentDate = new Date(payment.date.replace(/\./g, '-'));
+                    const monthsFromContract = Math.floor((paymentDate - contractDate) / (1000 * 60 * 60 * 24 * 30));
+                    const additionalSavings = monthly * monthsFromContract;
+                    currentSavings += additionalSavings;
+                    
+                    const shortfall = Math.max(0, payment.amount - currentSavings);
+                    timeline.push({
+                        type: `중도금 ${payment.round}차`,
+                        date: payment.date,
+                        required: payment.amount,
+                        available: Math.min(currentSavings, payment.amount),
+                        shortfall: shortfall
+                    });
+                    
+                    if (shortfall === 0) {
+                        currentSavings -= payment.amount;
+                    }
+                });
+                
+                const totalPrice = selectedType.totalPrice;
+                const maxLoan = Math.floor(totalPrice * (ltvRate / 100));
+                const finalPaymentRequired = selectedType.finalAmount;
+                const loanAmount = Math.min(maxLoan, finalPaymentRequired);
+                const finalCashNeeded = finalPaymentRequired - loanAmount;
+                
+                const monthsToFinal = Math.floor((finalDate - contractDate) / (1000 * 60 * 60 * 24 * 30));
+                const savingsToFinal = monthly * monthsToFinal;
+                const availableAtFinal = currentSavings + savingsToFinal;
+                
+                const finalShortfall = Math.max(0, finalCashNeeded - availableAtFinal);
+                
+                timeline.push({
+                    type: '잔금',
+                    date: selectedType.finalDate,
+                    required: finalCashNeeded,
+                    available: Math.min(availableAtFinal, finalCashNeeded),
+                    shortfall: finalShortfall,
+                    loanAmount: loanAmount
+                });
+                
+                const totalShortfall = timeline.reduce((sum, item) => sum + item.shortfall, 0);
+                const isPossible = totalShortfall === 0;
+                
+                setResult({
+                    isPossible,
+                    totalShortfall,
+                    timeline,
+                    loanAmount,
+                    totalCashFromSavings: capital + (monthly * Math.floor((finalDate - today) / (1000 * 60 * 60 * 24 * 30))),
+                    maxLoanAvailable: maxLoan
+                });
+            };
+
+            return (
+                <div className="popup-overlay">
+                    <div className="popup-container">
+                        <div className="popup-header">
+                            <h2>
+                                <CalculatorIcon />
+                                내 자금으로 청약 가능할까?
+                            </h2>
+                            <button onClick={onClose} className="close-button">
+                                <XIcon />
+                            </button>
+                        </div>
+
+                        <div className="popup-content">
+                            <div className="complex-info-mini">
+                                <h3>{complexData.displayName}</h3>
+                                <p>분양가: {formatAmount(complexData.selectedType.totalPrice)}</p>
+                            </div>
+
+                            <div className="input-section">
+                                <div className="input-group">
+                                    <label>현재 보유 자본 (만원)</label>
+                                    <input
+                                        type="number"
+                                        value={currentCapital}
+                                        onChange={(e) => setCurrentCapital(e.target.value)}
+                                        placeholder="예: 5000"
+                                    />
+                                </div>
+
+                                <div className="input-group">
+                                    <label>월 저축 가능 금액 (만원)</label>
+                                    <input
+                                        type="number"
+                                        value={monthlySavings}
+                                        onChange={(e) => setMonthlySavings(e.target.value)}
+                                        placeholder="예: 300"
+                                    />
+                                </div>
+
+                                <div className="input-group">
+                                    <label>대출 가능 LTV (%)</label>
+                                    <div className="ltv-container">
+                                        <input
+                                            type="range"
+                                            min="40"
+                                            max="80"
+                                            value={ltvRate}
+                                            onChange={(e) => setLtvRate(parseInt(e.target.value))}
+                                            className="ltv-slider"
+                                        />
+                                        <span className="ltv-value">{ltvRate}%</span>
+                                    </div>
+                                </div>
+
+                                <button onClick={calculateFunding} className="calculate-button">
+                                    <TrendingUpIcon />
+                                    계산하기
+                                </button>
+                            </div>
+
+                            {result && (
+                                <div className="result-section">
+                                    <div className={`result-status ${result.isPossible ? 'possible' : 'impossible'}`}>
+                                        {result.isPossible ? (
+                                            <div className="status-success">
+                                                <CheckCircleIcon />
+                                                <span>청약 가능합니다!</span>
+                                            </div>
+                                        ) : (
+                                            <div className="status-fail">
+                                                <AlertCircleIcon />
+                                                <span>추가 자금이 필요합니다</span>
+                                                <div className="shortfall-amount">
+                                                    부족 금액: {formatAmount(result.totalShortfall)}
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    <div className="timeline-results">
+                                        <h4>시점별 자금 계획</h4>
+                                        {result.timeline.map((item, index) => (
+                                            <div key={index} className="timeline-item">
+                                                <div className="timeline-header">
+                                                    <span className="timeline-type">{item.type}</span>
+                                                    <span className="timeline-date">{item.date}</span>
+                                                </div>
+                                                <div className="timeline-amounts">
+                                                    <div className="amount-bar">
+                                                        <div 
+                                                            className="amount-available" 
+                                                            style={{ 
+                                                                width: `${(item.available / item.required) * 100}%`,
+                                                                minWidth: item.available > 0 ? '20px' : '0'
+                                                            }}
+                                                        />
+                                                        <div 
+                                                            className="amount-shortfall" 
+                                                            style={{ 
+                                                                width: `${(item.shortfall / item.required) * 100}%`,
+                                                                minWidth: item.shortfall > 0 ? '20px' : '0'
+                                                            }}
+                                                        />
+                                                    </div>
+                                                    <div className="amount-details">
+                                                        <span>필요: {formatAmount(item.required)}</span>
+                                                        {item.loanAmount && (
+                                                            <span className="loan-info">
+                                                                (대출: {formatAmount(item.loanAmount)})
+                                                            </span>
+                                                        )}
+                                                        {item.shortfall > 0 && (
+                                                            <span className="shortfall">
+                                                                부족: {formatAmount(item.shortfall)}
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+
+                                    <div className="summary-box">
+                                        <div className="summary-item">
+                                            <span>총 저축 예상액:</span>
+                                            <span>{formatAmount(result.totalCashFromSavings)}</span>
+                                        </div>
+                                        <div className="summary-item">
+                                            <span>활용 가능 대출:</span>
+                                            <span>{formatAmount(result.loanAmount)}</span>
+                                        </div>
+                                        {!result.isPossible && (
+                                            <div className="summary-item shortage">
+                                                <span>추가 필요 자금:</span>
+                                                <span>{formatAmount(result.totalShortfall)}</span>
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // 메인 App 컴포넌트
+        const App = () => {
+            const [selectedComplex, setSelectedComplex] = useState(null);
+            const [showCalculator, setShowCalculator] = useState(false);
+            const [isGenerating, setIsGenerating] = useState(false);
+
+            const handleSelectComplex = (complex) => {
+                setSelectedComplex(complex);
+                setTimeout(() => {
+                    const cardElement = document.getElementById('signature-card');
+                    if (cardElement) {
+                        cardElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                }, 100);
+            };
+
+            const handleDownload = async () => {
+                const cardElement = document.getElementById('signature-card');
+                if (!cardElement) return;
+
+                setIsGenerating(true);
+                try {
+                    const canvas = await html2canvas(cardElement, {
+                        backgroundColor: '#ffffff',
+                        scale: 2,
+                        useCORS: true,
+                        logging: false,
+                        width: cardElement.offsetWidth,
+                        height: cardElement.offsetHeight
+                    });
+
+                    const link = document.createElement('a');
+                    link.download = `청약카드_${selectedComplex.name}_${selectedComplex.selectedType.type}_${new Date().getTime()}.png`;
+                    link.href = canvas.toDataURL();
+                    link.click();
+                } catch (error) {
+                    console.error('이미지 생성 중 오류 발생:', error);
+                    alert('이미지 생성 중 오류가 발생했습니다.');
+                } finally {
+                    setIsGenerating(false);
+                }
+            };
+
+            const handleShare = async () => {
+                if (navigator.share) {
+                    try {
+                        await navigator.share({
+                            title: `${selectedComplex.displayName} 청약 정보`,
+                            text: `청약얼마에서 ${selectedComplex.displayName}의 청약 정보를 확인해보세요!`,
+                            url: window.location.href
+                        });
+                    } catch (error) {
+                        console.log('공유 취소됨');
+                    }
+                } else {
+                    navigator.clipboard.writeText(window.location.href);
+                    alert('링크가 클립보드에 복사되었습니다!');
+                }
+            };
+
+            const getCardData = () => {
+                if (!selectedComplex) return null;
+                
+                const type = selectedComplex.selectedType;
+                return {
+                    complexName: selectedComplex.name,
+                    apartmentType: type.type,
+                    contractAmount: type.contractAmount,
+                    contractDate: type.contractDate,
+                    interimPayments: type.interimPayments,
+                    finalAmount: type.finalAmount,
+                    finalDate: type.finalDate,
+                    transferRestriction: type.transferRestriction,
+                    residencyObligation: type.residencyObligation,
+                    reselectionRestriction: type.reselectionRestriction,
+                    totalCashNeeded: type.totalCashNeeded
+                };
+            };
+
+            return (
+                <div className="container">
+                    <header style={{ textAlign: 'center', marginBottom: '40px' }}>
+                        <h1 style={{ 
+                            fontSize: '48px', 
+                            fontWeight: '900', 
+                            color: 'white', 
+                            textShadow: '0 2px 10px rgba(0,0,0,0.3)',
+                            marginBottom: '10px'
+                        }}>
+                            청약얼마
+                        </h1>
+                        <p style={{ 
+                            fontSize: '18px', 
+                            color: 'rgba(255,255,255,0.9)', 
+                            fontWeight: '500' 
+                        }}>
+                            단지명만 입력하면 청약 정보와 자금 계획을 한눈에!
+                        </p>
+                    </header>
+
+                    <ComplexSearch onSelectComplex={handleSelectComplex} />
+
+                    {selectedComplex && (
+                        <div style={{ marginTop: '40px' }}>
+                            <SignatureCard cardData={getCardData()} />
+                            
+                            <div className="action-buttons">
+                                <button 
+                                    onClick={handleDownload}
+                                    disabled={isGenerating}
+                                    className="download-btn"
+                                >
+                                    <DownloadIcon />
+                                    {isGenerating ? '생성 중...' : '이미지 저장'}
+                                </button>
+                                
+                                <button 
+                                    onClick={handleShare}
+                                    className="download-btn share-btn"
+                                >
+                                    <ShareIcon />
+                                    공유하기
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
+                    {selectedComplex && (
+                        <button 
+                            onClick={() => setShowCalculator(true)}
+                            className="main-cta-button"
+                        >
+                            <CalculatorIcon />
+                            내 자금으로 청약 가능할까?
+                        </button>
+                    )}
+
+                    <FundingCalculatorPopup 
+                        isOpen={showCalculator}
+                        onClose={() => setShowCalculator(false)}
+                        complexData={selectedComplex}
+                    />
+
+                    <footer style={{ 
+                        textAlign: 'center', 
+                        marginTop: '60px', 
+                        padding: '30px 0',
+                        color: 'rgba(255,255,255,0.7)',
+                        fontSize: '14px'
+                    }}>
+                        <p>© 2024 청약얼마. 청약 투자는 신중하게 결정하세요.</p>
+                        <p style={{ marginTop: '5px' }}>
+                            본 서비스는 정보 제공 목적으로, 실제 청약 조건은 사업주체 공고를 확인하세요.
+                        </p>
+                    </footer>
+                </div>
+            );
+        };
+
+        ReactDOM.render(<App />, document.getElementById('root'));
+    </script>
+</body>
+</html>
